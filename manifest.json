@@ -1,0 +1,51 @@
+{
+  "manifest_version": 3,
+  "name": "MyBlock",
+  "version": "3.1.0",
+  "description": "自分専用の広告ブロッカー（広告ドメインの遮断・広告枠の非表示・YouTubeはAdGuardの最新ルール・Twitch対策）",
+  "minimum_chrome_version": "120",
+  "permissions": [
+    "declarativeNetRequest",
+    "declarativeNetRequestFeedback",
+    "storage",
+    "scripting",
+    "tabs",
+    "userScripts",
+    "alarms"
+  ],
+  "host_permissions": [
+    "<all_urls>"
+  ],
+  "background": {
+    "service_worker": "src/background.js",
+    "type": "module"
+  },
+  "action": {
+    "default_popup": "src/popup.html",
+    "default_title": "MyBlock",
+    "default_icon": {
+      "16": "icons/16.png",
+      "32": "icons/32.png"
+    }
+  },
+  "icons": {
+    "16": "icons/16.png",
+    "32": "icons/32.png",
+    "48": "icons/48.png",
+    "128": "icons/128.png"
+  },
+  "declarative_net_request": {
+    "rule_resources": [
+      {
+        "id": "hagezi_pro",
+        "enabled": true,
+        "path": "rules/hagezi_pro.json"
+      },
+      {
+        "id": "adguard_dns",
+        "enabled": true,
+        "path": "rules/adguard_dns.json"
+      }
+    ]
+  }
+}

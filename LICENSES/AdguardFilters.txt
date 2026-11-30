@@ -1,0 +1,3 @@
+src/yt-adguard.js と、MyBlock が1時間ごとに取り込むルールは、AdGuard のフィルタ（AdGuard Base filter）の一部。
+  元: https://github.com/AdguardTeam/AdguardFilters （Chrome 向けにまとめたもの: https://github.com/AdguardTeam/FiltersRegistry ）
+  ライセンス: GNU General Public License v3.0（全文は同じフォルダの adguard-scriptlets-GPL-3.0.txt と同じ）

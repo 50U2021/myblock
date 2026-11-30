@@ -1,0 +1,14 @@
+{
+  "hagezi_pro": {
+    "domains": 238602,
+    "allow": 0,
+    "rules": 120,
+    "updatedAt": 1795908602999
+  },
+  "adguard_dns": {
+    "domains": 195169,
+    "allow": 183,
+    "rules": 99,
+    "updatedAt": 1795908603914
+  }
+}

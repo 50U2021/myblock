@@ -1,0 +1,175 @@
+{
+ "version": "2.5.7.88",
+ "timeUpdated": "2026-11-29T03:09:03+00:00",
+ "builtAt": "2026-11-29T03:17:35.554Z",
+ "hash": "78b64605",
+ "scriptlets": "2.6.0",
+ "counts": {
+  "scriptlets": 17,
+  "js": 10,
+  "failed": 0,
+  "css": 19,
+  "network": 13
+ },
+ "network": [
+  {
+   "id": 300000,
+   "priority": 40,
+   "action": {
+    "type": "allow"
+   },
+   "condition": {
+    "urlFilter": "||static.doubleclick.net/instream/ad_status.js",
+    "initiatorDomains": [
+     "youtube.com"
+    ]
+   }
+  },
+  {
+   "id": 300001,
+   "priority": 30,
+   "action": {
+    "type": "block"
+   },
+   "condition": {
+    "urlFilter": "||googlevideo.com/initplayback?source=youtube&*&c=TVHTML5&oad=",
+    "initiatorDomains": [
+     "youtube.com"
+    ],
+    "resourceTypes": [
+     "xmlhttprequest"
+    ]
+   }
+  },
+  {
+   "id": 300002,
+   "priority": 50,
+   "action": {
+    "type": "block"
+   },
+   "condition": {
+    "urlFilter": "||youtube.com/get_video_info?*=adunit&"
+   }
+  },
+  {
+   "id": 300003,
+   "priority": 40,
+   "action": {
+    "type": "allow"
+   },
+   "condition": {
+    "urlFilter": "||youtube.com/get_video_info*&el=editpage"
+   }
+  },
+  {
+   "id": 300004,
+   "priority": 40,
+   "action": {
+    "type": "allow"
+   },
+   "condition": {
+    "urlFilter": "||youtube.com/get_video_info?*embedded",
+    "domainType": "firstParty",
+    "resourceTypes": [
+     "other"
+    ]
+   }
+  },
+  {
+   "id": 300005,
+   "priority": 40,
+   "action": {
+    "type": "allow"
+   },
+   "condition": {
+    "urlFilter": "||pubads.g.doubleclick.net/gampad/ads?ad_rule=0&d_imp=1&gdfp_req=1&iu=%2F6762%2Fmkt.ythome_1x1",
+    "initiatorDomains": [
+     "youtube.com"
+    ]
+   }
+  },
+  {
+   "id": 300006,
+   "priority": 40,
+   "action": {
+    "type": "allow"
+   },
+   "condition": {
+    "urlFilter": "||pubads.g.doubleclick.net/gampad/ads?ad_rule=0&d_imp=1&gdfp_req=1&impl=ifr",
+    "initiatorDomains": [
+     "youtube.com"
+    ]
+   }
+  },
+  {
+   "id": 300007,
+   "priority": 40,
+   "action": {
+    "type": "allow"
+   },
+   "condition": {
+    "urlFilter": "||ytimg.com^*_banner",
+    "initiatorDomains": [
+     "youtube.com"
+    ]
+   }
+  },
+  {
+   "id": 300008,
+   "priority": 40,
+   "action": {
+    "type": "allow"
+   },
+   "condition": {
+    "urlFilter": "||ad.doubleclick.net/*/adi/com.ytbc/",
+    "initiatorDomains": [
+     "youtube.com"
+    ]
+   }
+  },
+  {
+   "id": 300009,
+   "priority": 30,
+   "action": {
+    "type": "block"
+   },
+   "condition": {
+    "urlFilter": "||googlesyndication.com^",
+    "initiatorDomains": [
+     "youtube.com"
+    ]
+   }
+  },
+  {
+   "id": 300010,
+   "priority": 30,
+   "action": {
+    "type": "block"
+   },
+   "condition": {
+    "urlFilter": "||youtube.com/pagead/"
+   }
+  },
+  {
+   "id": 300011,
+   "priority": 30,
+   "action": {
+    "type": "block"
+   },
+   "condition": {
+    "urlFilter": "||youtube.com/youtubei/v1/player/ad_break"
+   }
+  },
+  {
+   "id": 300012,
+   "priority": 30,
+   "action": {
+    "type": "block"
+   },
+   "condition": {
+    "urlFilter": "||youtube.com/get_video_info?*adunit",
+    "domainType": "firstParty"
+   }
+  }
+ ]
+}

@@ -1,0 +1,156 @@
+/* 色は MyDNS と同じく Adobe Leonardo でコントラスト比から作った値（mydns-free/DESIGN.md） */
+:root {
+  color-scheme: light;
+  --bg: #f5f5f6;
+  --card: #fbfbfc;
+  --muted-bg: #ebeded;
+  --border: #d8dadc;
+  --muted: #60686d;
+  --fg: #171d22;
+  --green: #007048;
+  --green-strong: #005b35;
+  --green-soft: color-mix(in oklch, var(--green) 11%, var(--card));
+  --amber: #9f5c00;
+  --amber-soft: color-mix(in oklch, var(--amber) 12%, var(--card));
+  --switch-off: #b8bcbf;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --bg: #11181c;
+    --card: #1a2126;
+    --muted-bg: #21282d;
+    --border: #2f363b;
+    --muted: #8a9196;
+    --fg: #e9ebec;
+    --green: #3fae7a;
+    --green-strong: #99c0ab;
+    --green-soft: color-mix(in oklch, var(--green) 16%, var(--card));
+    --amber: #cf9752;
+    --amber-soft: color-mix(in oklch, var(--amber) 15%, var(--card));
+    --switch-off: #434a50;
+  }
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  width: 340px;
+  background: var(--bg);
+  color: var(--fg);
+  font: 13px/1.5 -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Segoe UI", system-ui, sans-serif;
+  font-feature-settings: "palt" 1;
+  -webkit-font-smoothing: antialiased;
+}
+p, h2 { margin: 0; }
+svg { display: block; }
+
+.top { display: flex; align-items: center; gap: 8px; padding: 12px 16px 10px; }
+.top img { border-radius: 6px; }
+.brand { font-weight: 700; font-size: 14px; letter-spacing: 0.01em; }
+.ver { margin-left: auto; color: var(--muted); font-size: 11px; }
+
+main { padding: 0 12px; }
+
+/* ---- 今いるサイト ---- */
+.hero {
+  border-radius: 16px;
+  padding: 14px 14px 12px;
+  background: var(--green-soft);
+  border: 1px solid color-mix(in oklch, var(--green) 28%, transparent);
+  transition: background 0.2s, border-color 0.2s;
+}
+.hero[data-state="off"] { background: var(--amber-soft); border-color: color-mix(in oklch, var(--amber) 30%, transparent); }
+.hero[data-state="na"] { background: var(--card); border-color: var(--border); }
+.site { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.favicon { width: 16px; height: 16px; flex: none; color: var(--muted); }
+.favicon img { width: 16px; height: 16px; border-radius: 3px; }
+.favicon svg { width: 16px; height: 16px; }
+.host { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.state-row { display: flex; align-items: center; justify-content: space-between; margin-top: 10px; }
+.state { display: flex; align-items: center; gap: 6px; font-size: 15px; font-weight: 700; color: var(--green-strong); }
+.hero[data-state="off"] .state { color: var(--amber); }
+.hero[data-state="na"] .state { color: var(--muted); }
+.state-icon svg { width: 18px; height: 18px; }
+.hero-num { margin-top: 10px; display: flex; align-items: baseline; gap: 8px; }
+.hero-num span { font-size: 34px; font-weight: 700; line-height: 1; letter-spacing: -0.02em; }
+.hero-num small { color: var(--muted); font-size: 12px; }
+.hero[data-state="na"] .hero-num { display: none; }
+.stats {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
+  margin-top: 12px; padding-top: 10px;
+  border-top: 1px solid color-mix(in oklch, var(--fg) 10%, transparent);
+}
+.stats div { display: flex; align-items: baseline; gap: 6px; }
+.stats .label { color: var(--muted); font-size: 12px; }
+.stats .num { font-weight: 600; font-variant-numeric: tabular-nums; }
+
+/* ---- 読み込み直しのお知らせ ---- */
+.notice {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  margin-top: 8px; padding: 8px 8px 8px 12px; border-radius: 12px;
+  background: var(--card); border: 1px solid var(--border); font-size: 12px;
+}
+.notice[hidden] { display: none; }
+.notice button {
+  display: inline-flex; align-items: center; gap: 6px; border: 0; border-radius: 8px; padding: 6px 10px;
+  background: var(--green); color: #fff; font: inherit; font-weight: 600; cursor: pointer;
+}
+@media (prefers-color-scheme: dark) { .notice button { color: #0b1410; } }
+.notice button svg { width: 14px; height: 14px; }
+.notice button:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
+
+/* ---- 一覧 ---- */
+h2 { margin: 16px 4px 6px; font-size: 12px; font-weight: 500; color: var(--muted); }
+.list { background: var(--card); border: 1px solid var(--border); border-radius: 14px; overflow: hidden; }
+.item { display: flex; align-items: center; gap: 10px; padding: 10px 12px; }
+.item + .item { border-top: 1px solid var(--border); }
+.item .ico {
+  width: 30px; height: 30px; flex: none; display: grid; place-items: center;
+  border-radius: 8px; background: var(--muted-bg); color: var(--fg);
+}
+.item .ico svg { width: 16px; height: 16px; }
+.item .text { min-width: 0; flex: 1; }
+.item .title { font-weight: 600; }
+.item .desc { color: var(--muted); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.mini {
+  flex: none; border: 1px solid var(--border); background: var(--card); color: var(--fg);
+  border-radius: 8px; padding: 5px 9px; font: inherit; font-size: 12px; font-weight: 600; cursor: pointer;
+}
+.mini:hover { background: var(--muted-bg); }
+.mini:disabled { opacity: 0.5; cursor: default; }
+.mini:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
+.follow .ico.ok { background: var(--green-soft); color: var(--green-strong); }
+.follow .ico.bad { background: var(--amber-soft); color: var(--amber); }
+.follow .item.main { flex-wrap: wrap; row-gap: 8px; }
+.follow .meta {
+  flex-basis: 100%; margin: 0; padding-left: 40px;
+  display: grid; grid-template-columns: max-content 1fr; gap: 3px 10px; font-size: 12px;
+}
+.follow .meta dt { color: var(--muted); }
+.follow .meta dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+.follow .meta dd.bad { color: var(--amber); font-weight: 600; }
+.item.warn { background: var(--amber-soft); }
+.item[hidden] { display: none; }
+.desc.wrap { white-space: normal; }
+
+footer { padding: 12px 16px 14px; color: var(--muted); font-size: 11px; text-align: center; }
+
+/* ---- スイッチ ---- */
+.switch { position: relative; flex: none; width: 40px; height: 24px; }
+.switch input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; z-index: 1; }
+.switch span { position: absolute; inset: 0; border-radius: 999px; background: var(--switch-off); transition: background 0.15s; }
+.switch span::after {
+  content: ""; position: absolute; top: 2px; left: 2px; width: 20px; height: 20px; border-radius: 50%;
+  background: #fff; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25); transition: transform 0.15s;
+}
+.switch input:checked + span { background: var(--green); }
+.switch input:checked + span::after { transform: translateX(16px); }
+.switch input:focus-visible + span { outline: 2px solid var(--green); outline-offset: 2px; }
+.switch input:disabled { cursor: default; }
+.switch input:disabled + span { opacity: 0.45; }
+
+@media (prefers-reduced-motion: reduce) {
+  .hero, .switch span, .switch span::after { transition: none; }
+}

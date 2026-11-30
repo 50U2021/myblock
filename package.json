@@ -1,0 +1,14 @@
+{
+  "name": "myblock-chrome",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "rules": "node scripts/build-rules.mjs",
+    "yt": "node scripts/build-yt-bundle.mjs",
+    "vendor": "esbuild scripts/vendor-entry.mjs --bundle --format=esm --platform=browser --minify --outfile=src/vendor/scriptlets.js"
+  },
+  "devDependencies": {
+    "@adguard/scriptlets": "2.6.0",
+    "esbuild": "0.28.2"
+  }
+}
