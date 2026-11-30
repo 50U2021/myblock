@@ -55,6 +55,12 @@ bash ~/（MyBlockを置いた場所）/myblock-chrome/updater/install-updater.sh
 ```
 外す時: `bash .../updater/uninstall-updater.sh`
 
+### Windows の場合
+1. https://github.com/50U2021/myblock の「Code」→「Download ZIP」。展開した `myblock-main` を `MyBlock` に名前を変えて、ユーザーフォルダ（`C:\Users\名前\MyBlock`）に置く
+2. Chrome の `chrome://extensions` → デベロッパーモードON →「パッケージ化されていない拡張機能を読み込む」で `MyBlock` を選ぶ →「詳細」で「ユーザー スクリプトを許可」をON
+3. `MyBlock\updater\install-updater-windows.cmd` をダブルクリック（タスク スケジューラに1時間ごとの確認を登録。管理者の権限は不要）。記録は `%LOCALAPPDATA%\MyBlock\updater.log`
+外す時: `uninstall-updater-windows.cmd` をダブルクリック
+
 ## 更新する時（v1.0 → v1.1 など）
 新しいフォルダで古い `myblock-chrome` を置き換え → `chrome://extensions` で MyBlock の 🔄 を押す。設定と数はそのまま残る
 
