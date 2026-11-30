@@ -14,7 +14,10 @@ log() { printf '%s %s\n' "$(date '+%Y-%m-%d %H:%M:%S')" "$*" >> "${LOG}"; }
 ver() { sed -n 's/.*"version"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' | head -1; }
 
 local_v=$(ver < "${DEST}/manifest.json" 2>/dev/null || true)
-remote_v=$(curl -fsSL --max-time 30 "${RAW_BASE}/manifest.json?t=$(date +%s)" | ver) || { log "確認に失敗（通信）"; exit 0; }
+# 版の確認は GitHub の API で（raw.githubusercontent.com は最大5分ほど古い控えを返すため）。だめなら raw で
+API_URL="${API_URL:-https://api.github.com/repos/${REPO}/contents/manifest.json?ref=${BRANCH}}"
+remote_v=$(curl -fsSL --max-time 30 -H "Accept: application/vnd.github.raw" "${API_URL}" 2>/dev/null | ver) || remote_v=""
+[ -n "${remote_v}" ] || remote_v=$(curl -fsSL --max-time 30 "${RAW_BASE}/manifest.json" | ver) || { log "確認に失敗（通信）"; exit 0; }
 [ -n "${remote_v}" ] || { log "確認に失敗（版が読めない）"; exit 0; }
 if [ "${remote_v}" = "${local_v}" ]; then log "最新のまま（${local_v}）"; exit 0; fi
 
