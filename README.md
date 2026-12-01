@@ -10,7 +10,7 @@
 | 広告ドメインのブロック | MyDNSと同じリスト（HaGeZi Pro・AdGuard DNS filter、計約43万ドメイン）を、Chromeの標準のブロック機能（declarativeNetRequest）のルールに変換。広告・トラッカーの読み込みをChromeの中で止める |
 | 広告枠を隠す | 止めた後に残る空の枠（Google広告・Taboola・国内の広告ネットワークなど）を隠す |
 | YouTube | AdGuard の公開ルール（AdGuard Base filter, GPL-3.0）の YouTube 向けの部分を、そのまま動かす。動画を開く通信を書き換えて広告そのものを付けさせない、再生前の待ちを縮める、広告ブロッカー検知を空にする、など。同梱の版で動き、1時間ごとに AdGuard の新しい版を確認して、YouTube の分が変わっていたら取り込む |
-| Twitch | ライブの映像の中の広告を、広告のない映像に差し替える（TwitchAdSolutions の vaft を組み込み。MITライセンス） |
+| Twitch | 広告の区間を「Android アプリ向け（mobile_feed）」の広告なし・高画質の映像で埋める。画面上の広告は Twitch 自身の広告係に断らせる（scamorza/TwitchAdBlock の vaft 2.2.4 を組み込み。MITライセンス） |
 | ポップアップ | 今いるサイトの状態（保護中／OFF）と、このページ・今日・累計で止めた数。サイトごとのOFF（切り替えたら「読み込み直す」ボタンが出る）、YouTube・Twitch・広告枠の対策と各リストのON/OFF |
 | アイコン | 「止まれ」の八角形に斜線。OFFにしたサイトでは灰色になる。数字はそのタブで止めた数 |
 
