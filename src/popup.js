@@ -3,7 +3,7 @@ import { ICONS } from "./icons.js";
 const FEATURES = [
   { key: "youtube", icon: "video", name: "YouTube", desc: "AdGuard のルールで動画広告を消す" },
   { key: "twitch", icon: "live", name: "Twitch", desc: "広告なし・高画質の映像に差し替える" },
-  { key: "cosmetic", icon: "eyeOff", name: "広告枠を隠す", desc: "止めた後に残る空の枠" },
+  { key: "cosmetic", icon: "eyeOff", name: "サイトごとの広告対策", desc: "AdGuard のルールで広告枠・広告スクリプトを消す" },
 ];
 const LISTS = [
   { id: "hagezi_pro", name: "HaGeZi Pro", desc: "広告・トラッカーの定番" },

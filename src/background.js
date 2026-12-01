@@ -1,5 +1,6 @@
 // MyBlock のバックグラウンド。設定（ON/OFF）に合わせて、ルールと各サイト用スクリプトの登録を切り替える。
 import { CHECK_MIN, FILTER_URL, ingest, toMatches } from "./adguard-yt.js";
+import { checkSites, setupSites, siteStatus } from "./sites.js";
 
 const DEFAULTS = {
   lists: { hagezi_pro: true, adguard_dns: true },
@@ -259,10 +260,14 @@ async function twStatus() {
   };
 }
 
+// サイトごとの広告対策（AdGuard のページの中のルール）
+const onTokens = setupSites({ getSettings, siteOf });
+
 chrome.alarms.onAlarm.addListener((a) => {
   if (a.name === "adguard") {
     checkAdGuard("定期");
     checkTwitch("定期");
+    checkSites("定期");
   }
   if (a.name === "selfcheck") selfCheck();
 });
@@ -358,6 +363,7 @@ chrome.runtime.onInstalled.addListener(async () => {
   await updateAllIcons();
   checkAdGuard("インストール");
   checkTwitch("インストール");
+  checkSites("インストール");
 });
 chrome.runtime.onStartup.addListener(async () => {
   await ensureAlarm();
@@ -407,6 +413,10 @@ chrome.runtime.onMessage.addListener((msg, _sender, reply) => {
       }
     } else if (msg.type === "counts") {
       reply(await getCounts());
+    } else if (msg.type === "genericTokens") {
+      reply({ n: await onTokens(msg, _sender) });
+    } else if (msg.type === "siteStatus") {
+      reply(await siteStatus());
     } else if (msg.type === "twStatus") {
       reply(await twStatus());
     } else if (msg.type === "twCheckNow") {

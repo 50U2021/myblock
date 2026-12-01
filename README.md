@@ -8,7 +8,7 @@
 | 機能 | しくみ |
 |---|---|
 | 広告ドメインのブロック | MyDNSと同じリスト（HaGeZi Pro・AdGuard DNS filter、計約43万ドメイン）を、Chromeの標準のブロック機能（declarativeNetRequest）のルールに変換。広告・トラッカーの読み込みをChromeの中で止める |
-| 広告枠を隠す | 止めた後に残る空の枠（Google広告・Taboola・国内の広告ネットワークなど）を隠す |
+| サイトごとの広告対策（v4.0〜） | AdGuard の Base filter と日本語フィルタの「ページの中のルール」をそのまま使う。約3.6万サイト向けの広告枠の非表示・スタイル、サイトごとのスクリプト（広告ブロッカー検知の無効化など）、どのサイトにも使う広告枠（ページにある class / id のぶんだけ）。1時間ごとに AdGuard の新しい版を確認して取り込む。スクリプトの実行には「ユーザー スクリプトを許可」が必要 |
 | YouTube | AdGuard の公開ルール（AdGuard Base filter, GPL-3.0）の YouTube 向けの部分を、そのまま動かす。動画を開く通信を書き換えて広告そのものを付けさせない、再生前の待ちを縮める、広告ブロッカー検知を空にする、など。同梱の版で動き、1時間ごとに AdGuard の新しい版を確認して、YouTube の分が変わっていたら取り込む |
 | Twitch | 広告の区間を「Android アプリ向け（mobile_feed）」の広告なし・高画質の映像で埋める。画面上の広告は Twitch 自身の広告係に断らせる（scamorza/TwitchAdBlock の vaft 2.2.4 を組み込み。MITライセンス） |
 | ポップアップ | 今いるサイトの状態（保護中／OFF）と、このページ・今日・累計で止めた数。サイトごとのOFF（切り替えたら「読み込み直す」ボタンが出る）、YouTube・Twitch・広告枠の対策と各リストのON/OFF |
@@ -104,7 +104,10 @@ node scripts/build-rules.mjs
 manifest.json            拡張機能の設定
 rules/                   ブロックリストから作ったルール（scripts/build-rules.mjs で作り直す）と、同梱の AdGuard ルールの情報
 src/background.js        ON/OFF に合わせてルールとスクリプトを切り替える
-src/cosmetic.js          広告枠を隠す
+src/cosmetic.js          ページにある class / id を知らせる（どのサイトにも使う広告枠のため）
+src/sites.js             サイトごとの広告対策（ページを開いた瞬間にルールを入れる・新しい版の確認）
+src/adguard-sites.js     AdGuard のフィルタからページの中のルールを取り出す・引く
+rules/sites.json         同梱のサイトごとのルール（scripts/build-sites.mjs で作る）
 src/yt-adguard.js        YouTube: 同梱の AdGuard ルール（scripts/build-yt-bundle.mjs で作る）
 src/adguard-yt.js        YouTube: AdGuard のフィルタから YouTube 向けを取り出す・組み立てる
 src/youtube-page.js      YouTube: 残った広告枠を隠す・すり抜けた広告の保険

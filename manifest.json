@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "MyBlock",
-  "version": "3.4.0",
+  "version": "4.0.0",
   "description": "自分専用の広告ブロッカー（広告ドメインの遮断・広告枠の非表示・YouTubeはAdGuardの最新ルール・Twitch対策）",
   "minimum_chrome_version": "120",
   "permissions": [
@@ -11,7 +11,9 @@
     "scripting",
     "tabs",
     "userScripts",
-    "alarms"
+    "alarms",
+    "webNavigation",
+    "unlimitedStorage"
   ],
   "host_permissions": [
     "<all_urls>"
