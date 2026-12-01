@@ -87,9 +87,14 @@ async function apply() {
   const active = p.mode === "latest" ? p.newer : p.bundle;
   if (yt) await addRulesSafely(active.network);
   await refreshDynBlockIds();
+  const tw = await pickTwitch();
+  const twExclude = exclude.length ? { excludeMatches: exclude } : {};
   if (p.can) {
     const existing = await chrome.userScripts.getScripts();
     if (existing.length) await chrome.userScripts.unregister({ ids: existing.map((x) => x.id) });
+    if (s.twitch && tw.mode === "latest") {
+      await chrome.userScripts.register([{ id: "twitch-latest", matches: ["*://*.twitch.tv/*"], ...twExclude, js: [{ code: tw.newer.code }], runAt: "document_start", world: "MAIN" }]);
+    }
     if (yt && p.mode === "latest") {
       await chrome.userScripts.register(
         p.newer.groups.map((g, i) => ({
@@ -118,7 +123,7 @@ async function apply() {
     }
     scripts.push({ id: "youtube-page", matches: ["*://*.youtube.com/*"], js: ["src/youtube-page.js"], runAt: "document_start" });
   }
-  if (s.twitch) {
+  if (s.twitch && tw.mode === "bundle") {
     scripts.push({ id: "twitch-vaft", matches: ["*://*.twitch.tv/*"], js: ["src/twitch-vaft.js"], runAt: "document_start", world: "MAIN" });
   }
   for (const sc of scripts) if (exclude.length) sc.excludeMatches = [...(sc.excludeMatches ?? []), ...exclude];
@@ -166,8 +171,99 @@ async function selfCheck() {
     /* 差し替えの途中など。次の回にまた見る */
   }
 }
+// ---- Twitch: vaft の改良版（scamorza/TwitchAdBlock）の新しい版を見張る（1時間ごと）----
+// 同梱の版（src/twitch-vaft.js）より新しい版が出たら取り込む。実行には「ユーザー スクリプトを許可」が必要
+const TW_URL = "https://raw.githubusercontent.com/scamorza/TwitchAdBlock/master/vaft.user.js";
+const TW_API = "https://api.github.com/repos/scamorza/TwitchAdBlock/contents/vaft.user.js?ref=master";
+const twVersionOf = (code) => code.match(/^\/\/\s*@version\s+(\S+)/m)?.[1] ?? "";
+function newerVersion(a, b) {
+  const pa = a.split(".").map(Number);
+  const pb = b.split(".").map(Number);
+  for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
+    if ((pa[i] || 0) !== (pb[i] || 0)) return (pa[i] || 0) > (pb[i] || 0);
+  }
+  return false;
+}
+// 取ってきた中身が本物の vaft の改良版かを確かめる（違うものは取り込まない）
+export function validTwitchScript(code) {
+  return (
+    typeof code === "string" &&
+    code.length > 50_000 &&
+    code.includes("// ==UserScript==") &&
+    /@namespace\s+https:\/\/github\.com\/scamorza\/TwitchAdBlock/.test(code) &&
+    /@match\s+\*:\/\/\*\.twitch\.tv\/\*/.test(code) &&
+    Boolean(twVersionOf(code))
+  );
+}
+let twBundleVersion = null;
+async function twBundled() {
+  twBundleVersion ??= twVersionOf(await (await fetch(chrome.runtime.getURL("src/twitch-vaft.js"))).text());
+  return twBundleVersion;
+}
+async function pickTwitch() {
+  const bundled = await twBundled();
+  const { twLatest } = await chrome.storage.local.get("twLatest");
+  const newer = twLatest && newerVersion(twLatest.version, bundled) ? twLatest : null;
+  const can = await userScriptsAvailable();
+  return { bundled, twLatest, newer, can, mode: newer && can ? "latest" : "bundle" };
+}
+async function getTwFollow() {
+  const { twFollow = {} } = await chrome.storage.local.get("twFollow");
+  return { status: "idle", ...twFollow };
+}
+async function setTwFollow(patch) {
+  await chrome.storage.local.set({ twFollow: { ...(await getTwFollow()), ...patch } });
+}
+let twChecking = null;
+function checkTwitch(reason) {
+  twChecking ??= (async () => {
+    const st = await getTwFollow();
+    const { twLatest } = await chrome.storage.local.get("twLatest");
+    await setTwFollow({ status: "checking" });
+    try {
+      // 版の確認は GitHub の API で（raw は最大5分古い）。だめなら raw で
+      let res = await fetch(TW_API, { cache: "no-store", headers: { Accept: "application/vnd.github.raw", ...(st.etag && twLatest ? { "If-None-Match": st.etag } : {}) } }).catch(() => null);
+      if (!res || (res.status !== 304 && !res.ok)) res = await fetch(TW_URL, { cache: "no-store" });
+      if (res.status === 304) {
+        await setTwFollow({ status: "ok", checkedAt: Date.now(), error: null, reason });
+        return { changed: false };
+      }
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const code = await res.text();
+      if (!validTwitchScript(code)) throw new Error("vaft の改良版ではない中身だったので取り込まない");
+      const version = twVersionOf(code);
+      const changed = version !== twLatest?.version;
+      await chrome.storage.local.set({ twLatest: { version, code, fetchedAt: Date.now(), changedAt: changed ? Date.now() : twLatest.changedAt } });
+      await setTwFollow({ status: "ok", checkedAt: Date.now(), etag: res.headers.get("etag"), error: null, reason });
+      if (changed) await apply();
+      return { changed };
+    } catch (e) {
+      await setTwFollow({ status: "error", checkedAt: Date.now(), error: String(e?.message ?? e), reason });
+      return { changed: false, error: true };
+    }
+  })().finally(() => (twChecking = null));
+  return twChecking;
+}
+async function twStatus() {
+  const s = await getSettings();
+  const t = await pickTwitch();
+  return {
+    on: s.twitch,
+    mode: t.mode,
+    active: t.mode === "latest" ? t.newer.version : t.bundled,
+    bundled: t.bundled,
+    latest: t.twLatest ? { version: t.twLatest.version, fetchedAt: t.twLatest.fetchedAt } : null,
+    newer: t.newer ? t.newer.version : null,
+    userScripts: t.can,
+    follow: await getTwFollow(),
+  };
+}
+
 chrome.alarms.onAlarm.addListener((a) => {
-  if (a.name === "adguard") checkAdGuard("定期");
+  if (a.name === "adguard") {
+    checkAdGuard("定期");
+    checkTwitch("定期");
+  }
   if (a.name === "selfcheck") selfCheck();
 });
 async function ensureAlarm() {
@@ -253,7 +349,7 @@ chrome.tabs.onActivated.addListener(async ({ tabId }) => {
 
 chrome.runtime.onInstalled.addListener(async () => {
   // v2 までの「自動修正・切り替え」の記録は使わない。取り込んだ版も、作り直すために一度捨てる
-  await chrome.storage.local.remove(["autofix", "ytRules", "ytPick", "ytHealth", "ytLatest", "ytFollow"]);
+  await chrome.storage.local.remove(["autofix", "ytRules", "ytPick", "ytHealth", "ytLatest", "ytFollow", "twLatest", "twFollow"]);
   await ensureAlarm();
   await chrome.declarativeNetRequest.setExtensionActionOptions({ displayActionCountAsBadgeText: true });
   await chrome.action.setBadgeBackgroundColor({ color: "#007048" });
@@ -261,6 +357,7 @@ chrome.runtime.onInstalled.addListener(async () => {
   await apply();
   await updateAllIcons();
   checkAdGuard("インストール");
+  checkTwitch("インストール");
 });
 chrome.runtime.onStartup.addListener(async () => {
   await ensureAlarm();
@@ -310,6 +407,12 @@ chrome.runtime.onMessage.addListener((msg, _sender, reply) => {
       }
     } else if (msg.type === "counts") {
       reply(await getCounts());
+    } else if (msg.type === "twStatus") {
+      reply(await twStatus());
+    } else if (msg.type === "twCheckNow") {
+      const r = await checkTwitch("manual");
+      await apply();
+      reply({ ...r, status: await twStatus() });
     } else if (msg.type === "ytStatus") {
       reply(await ytStatus());
     } else if (msg.type === "ytCheckNow") {

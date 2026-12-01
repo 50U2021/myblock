@@ -94,6 +94,13 @@ async function save() {
   render();
 }
 
+// Twitch: 使っている vaft の版（同梱 / 自動で取り込んだ最新）
+let twDesc = "";
+send({ type: "twStatus" }).then((t) => {
+  if (!t) return;
+  twDesc = `vaft ${t.active}（${t.mode === "latest" ? "取り込んだ最新" : "同梱"}）${t.newer && !t.userScripts ? " · 新しい版は許可が必要" : ""}${t.follow.status === "error" ? " · 確認に失敗" : ""}`;
+  render();
+});
 function render() {
   const off = Boolean(host) && settings.disabledSites.includes(host);
   const state = !host ? "na" : off ? "off" : "on";
@@ -112,7 +119,7 @@ function render() {
       itemEl({
         iconName: f.icon,
         title: f.name,
-        desc: f.desc,
+        desc: f.key === "twitch" && twDesc ? twDesc : f.desc,
         control: switchEl(Boolean(settings[f.key]), f.name, (v) => {
           settings[f.key] = v;
           save();
