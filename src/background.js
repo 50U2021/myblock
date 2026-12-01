@@ -6,6 +6,7 @@ const DEFAULTS = {
   cosmetic: true,
   youtube: true,
   twitch: true,
+  twitchHQ: false, // 広告中も高画質（広告の間は映像が止まる）
   disabledSites: [], // ここに入ったサイトでは何もしない
 };
 const SITE_RULE_BASE = 100000; // サイトごとのOFF用ルールのID
@@ -119,7 +120,7 @@ async function apply() {
     scripts.push({ id: "youtube-page", matches: ["*://*.youtube.com/*"], js: ["src/youtube-page.js"], runAt: "document_start" });
   }
   if (s.twitch) {
-    scripts.push({ id: "twitch-vaft", matches: ["*://*.twitch.tv/*"], js: ["src/twitch-vaft.js"], runAt: "document_start", world: "MAIN" });
+    scripts.push({ id: "twitch-vaft", matches: ["*://*.twitch.tv/*"], js: s.twitchHQ ? ["src/twitch-hq.js", "src/twitch-vaft.js"] : ["src/twitch-vaft.js"], runAt: "document_start", world: "MAIN" });
   }
   for (const sc of scripts) if (exclude.length) sc.excludeMatches = [...(sc.excludeMatches ?? []), ...exclude];
   const registered = await chrome.scripting.getRegisteredContentScripts();

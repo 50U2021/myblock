@@ -3,6 +3,8 @@
 // 仕組み: Twitchはライブ映像の中に広告を縫い込んで配る。vaft は映像の目次（m3u8）を見張り、広告の印（stitched）が
 // 出たら、広告の入っていない別の再生方式（embed / popout / autoplay）の映像を取りに行って差し替える。
 // 見つからない時は広告の区間だけ抜く（その間は映像が止まる）。
+// 今の Twitch では高画質の予備（embed / popout）にも広告が入ることが多く、360p の autoplay に落ちやすい。
+// MyBlock の「広告中も高画質」がONなら autoplay を使わず、広告の区間を抜いて待つ（src/twitch-hq.js が印を立てる）。
 // 注意: 元のプロジェクトは 2026-03-05 に開発終了。Twitch側の変更で効かなくなることがある。
 // ==UserScript==
 // @name         TwitchAdSolutions (vaft)
@@ -151,6 +153,11 @@
                     ${replaceServerTimeInM3u8.toString()}
                     const workerString = getWasmWorkerJs('${twitchBlobUrl.replaceAll("'", "%27")}');
                     declareOptions(self);
+                    // MyBlock: 「広告中も高画質」がONなら、360p の予備映像を使わない（広告の区間は抜くので、その間は映像が止まる）
+                    if (${window.__myblockTwitchHQ === true}) {
+                        BackupPlayerTypes = BackupPlayerTypes.filter((t) => !/^(autoplay|picture-by-picture)/.test(t));
+                        PlayerReloadMinimalRequestsPlayerIndex = 1;
+                    }
                     GQLDeviceID = ${GQLDeviceID ? "'" + GQLDeviceID + "'" : null};
                     AuthorizationHeader = ${AuthorizationHeader ? "'" + AuthorizationHeader + "'" : undefined};
                     ClientIntegrityHeader = ${ClientIntegrityHeader ? "'" + ClientIntegrityHeader + "'" : null};

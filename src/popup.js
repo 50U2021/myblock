@@ -3,6 +3,7 @@ import { ICONS } from "./icons.js";
 const FEATURES = [
   { key: "youtube", icon: "video", name: "YouTube", desc: "AdGuard のルールで動画広告を消す" },
   { key: "twitch", icon: "live", name: "Twitch", desc: "ライブの広告を差し替える" },
+  { key: "twitchHQ", icon: "video", name: "Twitch 広告中も高画質", desc: "ONだと広告の間は映像が止まる。OFFだと低画質で続く" },
   { key: "cosmetic", icon: "eyeOff", name: "広告枠を隠す", desc: "止めた後に残る空の枠" },
 ];
 const LISTS = [
