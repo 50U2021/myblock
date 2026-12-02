@@ -3,7 +3,7 @@ import { CHECK_MIN, FILTER_URL, ingest, toMatches } from "./adguard-yt.js";
 import { checkSites, setupSites, siteStatus } from "./sites.js";
 
 const DEFAULTS = {
-  lists: { hagezi_pro: true, adguard_dns: true },
+  lists: { hagezi_pro: true, adguard_dns: true, adguard_base: true, adguard_ja: true },
   cosmetic: true,
   youtube: true,
   twitch: true,
@@ -264,10 +264,11 @@ async function twStatus() {
 const onTokens = setupSites({ getSettings, siteOf });
 
 chrome.alarms.onAlarm.addListener((a) => {
-  if (a.name === "adguard") {
-    checkAdGuard("定期");
-    checkTwitch("定期");
-    checkSites("定期");
+  if (a.name === "adguard" || a.name === "firstcheck") {
+    const why = a.name === "firstcheck" ? "インストール" : "定期";
+    checkAdGuard(why);
+    checkTwitch(why);
+    checkSites(why);
   }
   if (a.name === "selfcheck") selfCheck();
 });
@@ -354,16 +355,15 @@ chrome.tabs.onActivated.addListener(async ({ tabId }) => {
 
 chrome.runtime.onInstalled.addListener(async () => {
   // v2 までの「自動修正・切り替え」の記録は使わない。取り込んだ版も、作り直すために一度捨てる
-  await chrome.storage.local.remove(["autofix", "ytRules", "ytPick", "ytHealth", "ytLatest", "ytFollow", "twLatest", "twFollow"]);
+  await chrome.storage.local.remove(["autofix", "ytRules", "ytPick", "ytHealth", "ytLatest", "ytFollow", "twLatest", "twFollow", "siteLatest", "siteLatestMeta"]);
   await ensureAlarm();
   await chrome.declarativeNetRequest.setExtensionActionOptions({ displayActionCountAsBadgeText: true });
   await chrome.action.setBadgeBackgroundColor({ color: "#007048" });
   await chrome.action.setBadgeTextColor?.({ color: "#ffffff" });
   await apply();
   await updateAllIcons();
-  checkAdGuard("インストール");
-  checkTwitch("インストール");
-  checkSites("インストール");
+  // 最新版の確認（大きなフィルタの解析）は、開いたばかりのページの邪魔をしないよう30秒後に
+  chrome.alarms.create("firstcheck", { delayInMinutes: 0.5 });
 });
 chrome.runtime.onStartup.addListener(async () => {
   await ensureAlarm();

@@ -8,6 +8,8 @@ const FEATURES = [
 const LISTS = [
   { id: "hagezi_pro", name: "HaGeZi Pro", desc: "広告・トラッカーの定番" },
   { id: "adguard_dns", name: "AdGuard DNS filter", desc: "AdGuard公式" },
+  { id: "adguard_base", name: "AdGuard Base filter", desc: "広告の取り口の住所（AdGuard が Chrome 用に変換）" },
+  { id: "adguard_ja", name: "AdGuard 日本語フィルタ", desc: "日本のサイト向け" },
 ];
 
 const send = (msg) => chrome.runtime.sendMessage(msg);
@@ -94,6 +96,13 @@ async function save() {
   render();
 }
 
+// サイトごとの広告対策: 閉じた別タブの広告の数
+let siteDesc = "";
+send({ type: "siteStatus" }).then((st) => {
+  const n = st?.popupsClosed;
+  siteDesc = `AdGuard のルール · 閉じた別タブの広告 今日${n?.day === new Date().toLocaleDateString("sv-SE") ? n.today : 0}回`;
+  render();
+});
 // Twitch: 使っている vaft の版（同梱 / 自動で取り込んだ最新）
 let twDesc = "";
 send({ type: "twStatus" }).then((t) => {
@@ -119,7 +128,7 @@ function render() {
       itemEl({
         iconName: f.icon,
         title: f.name,
-        desc: f.key === "twitch" && twDesc ? twDesc : f.desc,
+        desc: f.key === "twitch" && twDesc ? twDesc : f.key === "cosmetic" && siteDesc ? siteDesc : f.desc,
         control: switchEl(Boolean(settings[f.key]), f.name, (v) => {
           settings[f.key] = v;
           save();

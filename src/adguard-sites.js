@@ -42,6 +42,7 @@ export function parseSites(texts) {
   const ghide = new Set();
   const ehide = new Set();
   const versions = {};
+  const popups = [];
   let skipped = 0;
   const add = (domains, slot, body) => {
     const { pos, neg } = splitDomains(domains);
@@ -108,6 +109,15 @@ export function parseSites(texts) {
         else high.push(v);
         continue;
       }
+      // 別窓・別タブで開く広告（$popup）: 開いた先のドメインと、開いた元のサイトの条件
+      if ((m = line.match(/^\|\|([a-z0-9.-]+)\^?\$([^#]*)$/)) && /(^|,)popup(,|$)/.test(m[2])) {
+        const mods = m[2].split(",");
+        if (mods.some((x) => x === "badfilter")) continue;
+        const dm = mods.find((x) => x.startsWith("domain="));
+        const from = dm ? dm.slice(7).split("|").filter((d) => !d.startsWith("~")) : null;
+        popups.push(from?.length ? [m[1], from] : m[1]);
+        continue;
+      }
       if (line.includes("#?#") || line.includes("#$?#")) skipped++;
     }
   }
@@ -129,18 +139,20 @@ export function parseSites(texts) {
     gJsEx: [...gJsEx],
     ghide: [...ghide],
     ehide: [...ehide],
+    popups,
     counts: {
       domains: Object.keys(spec).length,
       css: Object.values(spec).reduce((a, e) => a + e[0].length + e[1].length, 0),
       js: Object.values(spec).reduce((a, e) => a + e[2].length, 0),
       generic: Object.values(tokens).reduce((a, l) => a + l.length, 0) + highF.length,
+      popups: popups.length,
       skipped,
     },
   };
 }
 
 export function hashIndex(ix) {
-  const s = JSON.stringify([ix.spec, ix.cssEx, ix.jsEx, ix.tokens, ix.high, ix.gCssEx, ix.gJsEx, ix.ghide, ix.ehide]);
+  const s = JSON.stringify([ix.spec, ix.cssEx, ix.jsEx, ix.tokens, ix.high, ix.gCssEx, ix.gJsEx, ix.ghide, ix.ehide, ix.popups]);
   let h = 0x811c9dc5;
   for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 0x01000193) >>> 0;
   return h.toString(16).padStart(8, "0");
@@ -207,4 +219,22 @@ export function toCss(selectors, chunk = 1) {
   const out = [];
   for (let i = 0; i < selectors.length; i += chunk) out.push(`${selectors.slice(i, i + chunk).join(",\n")}{display:none!important}`);
   return out.join("\n");
+}
+
+// 別窓・別タブで開いた先が、AdGuard の $popup ルールに当たるか
+export function popupBlocked(ix, targetHost, sourceHost) {
+  if (!ix._popups) {
+    ix._popups = new Map();
+    for (const v of ix.popups ?? []) {
+      const [h, from] = Array.isArray(v) ? v : [v, null];
+      if (!ix._popups.has(h)) ix._popups.set(h, []);
+      ix._popups.get(h).push(from);
+    }
+  }
+  const parts = targetHost.split(".");
+  for (let i = 0; i < parts.length - 1; i++) {
+    const conds = ix._popups.get(parts.slice(i).join("."));
+    if (conds?.some((from) => !from || from.some((d) => inHost(sourceHost, d)))) return true;
+  }
+  return false;
 }

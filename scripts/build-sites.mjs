@@ -19,5 +19,6 @@ ix.hash = hashIndex(ix);
 ix.builtAt = new Date().toISOString();
 const json = JSON.stringify(ix);
 writeFileSync(`${root}rules/sites.json`, json);
+writeFileSync(`${root}rules/sites-meta.json`, JSON.stringify({ versions: ix.versions, hash: ix.hash, builtAt: ix.builtAt, counts: ix.counts }));
 console.log(`版 ${JSON.stringify(ix.versions)} → ドメイン ${ix.counts.domains}・広告枠 ${ix.counts.css}・スクリプト ${ix.counts.js}・共通 ${ix.counts.generic}（使わない ${ix.counts.skipped}）`);
 console.log(`rules/sites.json ${(json.length / 1024 / 1024).toFixed(1)}MB / 共通のうち常に入れるもの ${ix.high.length}`);

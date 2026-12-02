@@ -66,7 +66,10 @@ function toRules(block, allow) {
   return rules;
 }
 
-const stats = {};
+let stats = {};
+try {
+  stats = JSON.parse(readFileSync(`${root}rules/stats.json`, "utf8")); // ほかの情報（AdGuard の版など）は残す
+} catch {}
 for (const list of LISTS) {
   const text = sourceDir
     ? readFileSync(`${sourceDir}/${list.file}.txt`, "utf8")
@@ -76,7 +79,8 @@ for (const list of LISTS) {
   const a = [...allow].sort();
   const rules = toRules(b, a);
   writeFileSync(`${root}rules/${list.id}.json`, JSON.stringify(rules));
-  stats[list.id] = { domains: b.length, allow: a.length, rules: rules.length, updatedAt: Date.now() };
+  // allowFrom: これ以上のIDは「許可」のルール（別タブの広告を閉じる時の判定に使う）
+  stats[list.id] = { domains: b.length, allow: a.length, rules: rules.length, allowFrom: rules.findIndex((r) => r.action.type === "allow") + 1 || rules.length + 1, updatedAt: Date.now() };
   console.log(`${list.id}: ${b.length.toLocaleString()}ドメイン（許可 ${a.length}）→ ${rules.length}ルール`);
 }
 writeFileSync(`${root}rules/stats.json`, JSON.stringify(stats, null, 2));

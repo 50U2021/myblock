@@ -4,28 +4,43 @@
 //   - スクリプト: chrome.userScripts.execute（ページ本体の世界。「ユーザー スクリプトを許可」が必要）
 //   - どのサイトにも使う広告枠: ページにある class / id を cosmetic.js が知らせてくるので、そのぶんだけ入れる
 // AdGuard の新しい版は1時間ごとに確認する（YouTube と同じ。変わっていなければ304でほぼ0バイト）。
-import { genericFor, hashIndex, lookup, parseSites, prepare, SITE_FILTERS, toCss } from "./adguard-sites.js";
+import { genericFor, hashIndex, lookup, parseSites, popupBlocked, prepare, SITE_FILTERS, toCss } from "./adguard-sites.js";
 import { compile } from "./adguard-yt.js";
 
 let ix = null;
+let loading = null;
 let bundleMeta = null;
-async function bundled() {
-  const b = await (await fetch(chrome.runtime.getURL("rules/sites.json"))).json();
-  bundleMeta = { versions: b.versions, hash: b.hash, builtAt: b.builtAt, counts: b.counts };
-  return b;
-}
-export async function getIndex() {
-  if (ix) return ix;
-  const { siteLatest } = await chrome.storage.local.get("siteLatest");
-  const b = await bundled();
-  // 取り込んだ版が同梱より新しく、中身も違う時だけ使う
-  ix = prepare(siteLatest && siteLatest.hash !== b.hash && siteLatest.fetchedAt > Date.parse(b.builtAt) ? siteLatest : b);
-  return ix;
+// 索引（約8MB）は1回だけ読む。同梱の版の情報は小さいファイルから
+export function getIndex() {
+  if (ix) return Promise.resolve(ix);
+  loading ??= (async () => {
+    bundleMeta ??= await (await fetch(chrome.runtime.getURL("rules/sites-meta.json"))).json();
+    const { siteLatestMeta } = await chrome.storage.local.get("siteLatestMeta");
+    // 取り込んだ版が同梱より新しく、中身も違う時だけ使う
+    const useLatest = siteLatestMeta && siteLatestMeta.hash !== bundleMeta.hash && siteLatestMeta.fetchedAt > Date.parse(bundleMeta.builtAt);
+    const next = useLatest
+      ? (await chrome.storage.local.get("siteLatest")).siteLatest
+      : await (await fetch(chrome.runtime.getURL("rules/sites.json"))).json();
+    ix = prepare(next ?? (await (await fetch(chrome.runtime.getURL("rules/sites.json"))).json()));
+    return ix;
+  })().finally(() => (loading = null));
+  return loading;
 }
 export async function siteStatus() {
   const cur = await getIndex();
   const { siteFollow = {} } = await chrome.storage.local.get("siteFollow");
-  return { versions: cur.versions, counts: cur.counts, latest: cur.hash !== bundleMeta?.hash, follow: siteFollow };
+  const { popupsClosed } = await chrome.storage.local.get("popupsClosed");
+  return { versions: cur.versions, counts: cur.counts, latest: cur.hash !== bundleMeta?.hash, follow: siteFollow, popupsClosed };
+}
+
+// 閉じた別タブの広告の数（今日・累計）
+async function countPopup() {
+  const day = new Date().toLocaleDateString("sv-SE");
+  const { popupsClosed: c = { day, today: 0, total: 0 } } = await chrome.storage.local.get("popupsClosed");
+  if (c.day !== day) Object.assign(c, { day, today: 0 });
+  c.today += 1;
+  c.total += 1;
+  await chrome.storage.local.set({ popupsClosed: c });
 }
 
 // スクリプトは組み立てた結果を覚えておく
@@ -36,6 +51,7 @@ function codeOf(body) {
 }
 
 export function setupSites({ getSettings, siteOf }) {
+  getIndex(); // 起動したらすぐ読み始める（最初に開いたページに間に合うように）
   let settingsCache = null;
   chrome.storage.onChanged.addListener((c) => {
     if (c.settings) settingsCache = null;
@@ -70,7 +86,59 @@ export function setupSites({ getSettings, siteOf }) {
       if (code) chrome.userScripts.execute({ target, js: [{ code }], world: "MAIN", injectImmediately: true }).catch(() => {});
     }
   });
+  // ---- 別窓・別タブで開く広告（ポップアンダーなど）を閉じる ----
+  // ページが開いた新しいタブの行き先が、AdGuard の $popup ルールか、ブロックリストの広告ドメインなら閉じる。
+  // 広告は数回転送してから本来の行き先に着くことが多いので、開いてから10秒間の転送も見る
+  const popupFrom = new Map(); // 新しいタブ → { sourceHost, origin, at }
+  let listStats = null;
+  const isListBlock = async (m) => {
+    listStats ??= await (await fetch(chrome.runtime.getURL("rules/stats.json"))).json().catch(() => ({}));
+    const st = listStats[m.rulesetId];
+    if (st?.allowFrom) return m.ruleId < st.allowFrom; // HaGeZi・AdGuard DNS
+    const ag = listStats.adguard_dnr?.[m.rulesetId]; // AdGuard の通信のルール
+    if (ag) return !(ag._nb ??= new Set(ag.notBlock)).has(m.ruleId);
+    return false;
+  };
+  const judge = async (tabId, url) => {
+    const p = popupFrom.get(tabId);
+    if (!p) return;
+    if (Date.now() - p.at > 10_000) return popupFrom.delete(tabId);
+    let host;
+    try {
+      const u = new URL(url);
+      if (u.protocol !== "http:" && u.protocol !== "https:") return;
+      host = u.hostname;
+    } catch {
+      return;
+    }
+    let block = popupBlocked(await getIndex(), host, p.sourceHost);
+    if (!block) {
+      try {
+        const r = await chrome.declarativeNetRequest.testMatchOutcome({ url, type: "sub_frame", initiator: p.origin, tabId: -1 });
+        for (const m of r.matchedRules) if (await isListBlock(m)) block = true;
+      } catch {
+        /* 調べられない時は閉じない */
+      }
+    }
+    if (block) {
+      popupFrom.delete(tabId);
+      await chrome.tabs.remove(tabId).catch(() => {});
+      await countPopup();
+    }
+  };
+  chrome.webNavigation.onCreatedNavigationTarget.addListener(async (d) => {
+    const src = await chrome.tabs.get(d.sourceTabId).catch(() => null);
+    const sourceHost = await allowed(src?.url ?? "");
+    if (!sourceHost) return;
+    popupFrom.set(d.tabId, { sourceHost, origin: new URL(src.url).origin, at: Date.now() });
+    if (d.url) judge(d.tabId, d.url);
+  });
+  chrome.webNavigation.onBeforeNavigate.addListener((d) => {
+    if (d.frameId === 0 && popupFrom.has(d.tabId)) judge(d.tabId, d.url);
+  });
+
   chrome.tabs.onRemoved.addListener((tabId) => {
+    popupFrom.delete(tabId);
     for (const k of cssExByFrame.keys()) if (k.startsWith(`${tabId}:`)) cssExByFrame.delete(k);
   });
 
@@ -120,8 +188,9 @@ export function checkSites(reason) {
         next.fetchedAt = Date.now();
         const cur = await getIndex();
         if (next.hash !== cur.hash) {
-          await chrome.storage.local.set({ siteLatest: next });
+          await chrome.storage.local.set({ siteLatest: next, siteLatestMeta: { hash: next.hash, fetchedAt: next.fetchedAt, versions: next.versions } });
           ix = null;
+          getIndex();
         } else changed = false;
       }
       await chrome.storage.local.set({ siteFollow: { status: "ok", checkedAt: Date.now(), etags, error: null, reason } });

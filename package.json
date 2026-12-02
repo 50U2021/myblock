@@ -8,6 +8,7 @@
     "vendor": "esbuild scripts/vendor-entry.mjs --bundle --format=esm --platform=browser --minify --outfile=src/vendor/scriptlets.js"
   },
   "devDependencies": {
+    "@adguard/dnr-rulesets": "^5.0.20261130004406",
     "@adguard/scriptlets": "2.6.0",
     "esbuild": "0.28.2"
   }
