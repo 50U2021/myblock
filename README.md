@@ -1,5 +1,7 @@
 # MyBlock — 自家製の広告ブロッカー（パソコンのChrome用）
 
+**入れ方は [INSTALL.md](INSTALL.md)（Mac / Windows）**
+
 更新: 2026-11-29
 
 パソコン（Mac / Windows）のChromeに入れる、自分専用の拡張機能。
