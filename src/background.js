@@ -1,6 +1,7 @@
 // MyBlock のバックグラウンド。設定（ON/OFF）に合わせて、ルールと各サイト用スクリプトの登録を切り替える。
 import { CHECK_MIN, FILTER_URL, ingest, toMatches } from "./adguard-yt.js";
 import { checkSites, setupSites, siteStatus } from "./sites.js";
+import { wrapTwitch } from "./twitch-wrap.js";
 
 const DEFAULTS = {
   lists: { hagezi_pro: true, adguard_dns: true, adguard_base: true, adguard_ja: true },
@@ -94,7 +95,7 @@ async function apply() {
     const existing = await chrome.userScripts.getScripts();
     if (existing.length) await chrome.userScripts.unregister({ ids: existing.map((x) => x.id) });
     if (s.twitch && tw.mode === "latest") {
-      await chrome.userScripts.register([{ id: "twitch-latest", matches: ["*://*.twitch.tv/*"], ...twExclude, js: [{ code: tw.newer.code }], runAt: "document_start", world: "MAIN" }]);
+      await chrome.userScripts.register([{ id: "twitch-latest", matches: ["*://*.twitch.tv/*"], ...twExclude, js: [{ code: wrapTwitch(tw.newer.code, tw.newer.version) }], runAt: "document_start", world: "MAIN" }]);
     }
     if (yt && p.mode === "latest") {
       await chrome.userScripts.register(
@@ -123,6 +124,10 @@ async function apply() {
       scripts.push({ id: "yt-adguard", matches: YT_MATCHES, js: ["src/yt-adguard.js"], runAt: "document_start", world: "MAIN", allFrames: true });
     }
     scripts.push({ id: "youtube-page", matches: ["*://*.youtube.com/*"], js: ["src/youtube-page.js"], runAt: "document_start" });
+  }
+  if (s.twitch) {
+    // vaft の「ブラウザではない取り方」の取り次ぎ役（同梱・最新のどちらでも使う）
+    scripts.push({ id: "twitch-bridge", matches: ["*://*.twitch.tv/*"], js: ["src/twitch-bridge.js"], runAt: "document_start" });
   }
   if (s.twitch && tw.mode === "bundle") {
     scripts.push({ id: "twitch-vaft", matches: ["*://*.twitch.tv/*"], js: ["src/twitch-vaft.js"], runAt: "document_start", world: "MAIN" });
@@ -245,6 +250,46 @@ function checkTwitch(reason) {
   })().finally(() => (twChecking = null));
   return twChecking;
 }
+// ---- vaft の予備の映像を「ブラウザではない取り方」で取る（twitch-wrap.js を参照）----
+// Twitch のサーバー宛て以外は取らない。Cookie は送らない。User-Agent は下の DNR のルールで node にする
+const TW_HOSTS = /(^|\.)(twitch\.tv|ttvnw\.net)$/;
+async function twFetch(req, sender) {
+  try {
+    if (!/(^|\.)twitch\.tv$/.test(new URL(sender.url ?? "").hostname)) return { error: "not twitch" };
+    const u = new URL(req.url);
+    if (u.protocol !== "https:" || !TW_HOSTS.test(u.hostname)) return { error: "host not allowed" };
+    const headers = { ...req.headers };
+    for (const k of Object.keys(headers)) if (/^(user-agent|cookie|origin|referer|host|content-length)$/i.test(k)) delete headers[k];
+    const res = await fetch(u.href, { method: req.method || "GET", headers, body: req.data ?? undefined, credentials: "omit", cache: "no-store", referrerPolicy: "no-referrer" });
+    return { status: res.status, statusText: res.statusText, body: await res.text() };
+  } catch (e) {
+    return { error: String(e?.message ?? e) };
+  }
+}
+const TW_UA_RULE = 400001;
+async function ensureTwitchUaRule() {
+  await chrome.declarativeNetRequest.updateSessionRules({
+    removeRuleIds: [TW_UA_RULE],
+    addRules: [
+      {
+        id: TW_UA_RULE,
+        priority: 100,
+        action: {
+          type: "modifyHeaders",
+          requestHeaders: [
+            { header: "User-Agent", operation: "set", value: "node" },
+            { header: "Origin", operation: "remove" },
+            { header: "Referer", operation: "remove" },
+          ],
+        },
+        // tabIds -1 = タブではない通信（この拡張機能のバックグラウンドの fetch）
+        condition: { requestDomains: ["twitch.tv", "ttvnw.net"], tabIds: [-1], resourceTypes: ["xmlhttprequest", "other"] },
+      },
+    ],
+  });
+}
+ensureTwitchUaRule().catch(() => {});
+
 async function twStatus() {
   const s = await getSettings();
   const t = await pickTwitch();
@@ -413,6 +458,8 @@ chrome.runtime.onMessage.addListener((msg, _sender, reply) => {
       }
     } else if (msg.type === "counts") {
       reply(await getCounts());
+    } else if (msg.type === "twFetch") {
+      reply(await twFetch(msg.req, _sender));
     } else if (msg.type === "genericTokens") {
       reply({ n: await onTokens(msg, _sender) });
     } else if (msg.type === "siteStatus") {
